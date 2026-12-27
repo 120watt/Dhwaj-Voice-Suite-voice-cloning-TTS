@@ -46,6 +46,32 @@ VOCODER_BACKENDS = ("fast_fp32", "turbo_bf16", "baseline")
 REQUIRED_CHECKPOINTS = ("encoder.pt", "synthesizer.pt", "vocoder.pt")
 
 
+class GenerationCancelled(RuntimeError):
+    """Raised when a user cooperatively cancels an in-flight generation."""
+
+
+_BF16_OK: bool | None = None
+
+
+def bf16_supported() -> bool:
+    """Return True when PyTorch CPU BF16 + oneDNN fast path is available."""
+    global _BF16_OK
+    if _BF16_OK is not None:
+        return _BF16_OK
+    try:
+        import torch
+        if not torch.backends.mkldnn.is_available():
+            _BF16_OK = False
+            return False
+        a = torch.randn(4, 4, dtype=torch.bfloat16)
+        b = torch.randn(4, 4, dtype=torch.bfloat16)
+        _ = torch.matmul(a, b)
+        _BF16_OK = True
+    except Exception:
+        _BF16_OK = False
+    return _BF16_OK
+
+
 def resolve_models_dir() -> Path:
     """Resolve cloning checkpoint directory portably."""
     env_dir = os.getenv("DHWAJ_MODELS")
@@ -341,9 +367,19 @@ def _clone_internal(
     vocoder_backend: str = DEFAULT_VOCODER_BACKEND,
     chunk_long_text: bool = True,
     cleanup_reference: bool = True,
+    cancel_event: threading.Event | None = None,
 ) -> tuple[int, np.ndarray, dict[str, Any]]:
     if vocoder_backend not in VOCODER_BACKENDS:
         raise ValueError(f"Unknown vocoder backend {vocoder_backend!r}. Choose from {VOCODER_BACKENDS}.")
+
+    extra_warnings: list[str] = []
+    effective_backend = vocoder_backend
+    if effective_backend == "turbo_bf16" and not bf16_supported():
+        effective_backend = "fast_fp32"
+        extra_warnings.append("Turbo BF16 is not supported on this CPU/runtime; fell back to Balanced FP32.")
+
+    if cancel_event and cancel_event.is_set():
+        raise GenerationCancelled("Generation cancelled.")
 
     encoder, synth, vocoder = clone_models()
     embedding, ref_info, emb_hit, pre_s, enc_s = _load_and_embed_reference(
@@ -364,14 +400,18 @@ def _clone_internal(
     rendered_chunks: list[tuple[np.ndarray, float]] = []
 
     for chunk_text, pause_s in chunks:
+        if cancel_event and cancel_event.is_set():
+            raise GenerationCancelled("Generation cancelled.")
         t0 = time.perf_counter()
         mel = synth.synthesize_spectrograms([chunk_text], [embedding])[0]
         t_syn_total += time.perf_counter() - t0
         if mel.ndim != 2 or mel.shape[1] < 2:
             continue
 
+        if cancel_event and cancel_event.is_set():
+            raise GenerationCancelled("Generation cancelled.")
         t0 = time.perf_counter()
-        wav_chunk = _vocode(vocoder, mel, vocoder_backend)
+        wav_chunk = _vocode(vocoder, mel, effective_backend)
         t_voc_total += time.perf_counter() - t0
 
         if len(chunks) > 1:
@@ -381,10 +421,10 @@ def _clone_internal(
 
     audio = join_chunks_with_pauses(rendered_chunks, synth.sample_rate, fade_ms=10.0)
     meta = {
-        "vocoder_backend": vocoder_backend,
+        "vocoder_backend": effective_backend,
         "chunks": len(chunks),
         "reference_info": ref_info,
-        "warnings": list(ref_info.get("warnings", [])),
+        "warnings": list(ref_info.get("warnings", [])) + extra_warnings,
         "embedding_cache_hit": emb_hit,
         "stages_s": {
             "reference_preprocessing": round(pre_s, 4),
@@ -409,6 +449,7 @@ def generate_with_meta(
     chunk_long_text: bool = True,
     cleanup_reference: bool = True,
     normalize_peak: bool = True,
+    cancel_event: threading.Event | None = None,
 ) -> tuple[int, np.ndarray, dict[str, Any]]:
     """Generate speech and return (sample_rate, float32_audio, metadata)."""
     cleaned_text = _validate_text(text)
@@ -427,6 +468,8 @@ def generate_with_meta(
 
     t_start = time.perf_counter()
     with lock:
+        if cancel_event and cancel_event.is_set():
+            raise GenerationCancelled("Generation cancelled.")
         if reference is None:
             # Disabling oneDNN/MKLDNN ONLY for Coqui TTS fixes an unbounded per-shape
             # primitive cache RSS leak in HiFi-GAN and speeds up CPU TTS by ~2.2x.
@@ -447,6 +490,8 @@ def generate_with_meta(
                         chosen_speaker = model.speakers[0]
                     options["speaker"] = chosen_speaker
 
+                if cancel_event and cancel_event.is_set():
+                    raise GenerationCancelled("Generation cancelled.")
                 t_inf = time.perf_counter()
                 norm_text = normalize_text(cleaned_text, preserve_paragraphs=False)
                 with torch.inference_mode():
@@ -470,6 +515,7 @@ def generate_with_meta(
                 vocoder_backend=vocoder_backend,
                 chunk_long_text=chunk_long_text,
                 cleanup_reference=cleanup_reference,
+                cancel_event=cancel_event,
             )
             meta = {
                 "mode": "clone",
@@ -477,6 +523,9 @@ def generate_with_meta(
                 "model_cache_hit": clone_models.cache_info().hits > before_hits,
                 **clone_meta,
             }
+
+        if cancel_event and cancel_event.is_set():
+            raise GenerationCancelled("Generation cancelled.")
 
         t_fx = time.perf_counter()
         audio = apply_effects(
