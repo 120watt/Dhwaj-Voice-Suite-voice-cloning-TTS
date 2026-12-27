@@ -1,0 +1,58 @@
+[
+  {
+    "backend": "fast_fp32",
+    "threads": 4,
+    "latency_s": 4.4158,
+    "audio_s": 3.65,
+    "rtf": 1.2098,
+    "stages_s": {
+      "reference_preprocessing": 0.0071,
+      "speaker_encoder": 0.0084,
+      "synthesizer": 0.626,
+      "vocoder": 3.7738,
+      "effects": 0.0001
+    }
+  },
+  {
+    "backend": "fast_fp32",
+    "threads": 1,
+    "latency_s": 9.3524,
+    "audio_s": 3.65,
+    "rtf": 2.5623,
+    "stages_s": {
+      "reference_preprocessing": 0.0068,
+      "speaker_encoder": 0.0185,
+      "synthesizer": 0.63,
+      "vocoder": 8.6966,
+      "effects": 0.0001
+    }
+  },
+  {
+    "backend": "fast_fp32",
+    "threads": 2,
+    "latency_s": 7.7555,
+    "audio_s": 3.65,
+    "rtf": 2.1248,
+    "stages_s": {
+      "reference_preprocessing": 0.0064,
+      "speaker_encoder": 0.0121,
+      "synthesizer": 0.6032,
+      "vocoder": 7.1329,
+      "effects": 0.0001
+    }
+  },
+  {
+    "backend": "fast_fp32",
+    "threads": 8,
+    "latency_s": 4.9438,
+    "audio_s": 3.65,
+    "rtf": 1.3545,
+    "stages_s": {
+      "reference_preprocessing": 0.0067,
+      "speaker_encoder": 0.0128,
+      "synthesizer": 0.7589,
+      "vocoder": 4.1649,
+      "effects": 0.0001
+    }
+  }
+]

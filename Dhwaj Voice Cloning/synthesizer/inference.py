@@ -118,11 +118,12 @@ class Synthesizer:
             speaker_embeddings = torch.tensor(speaker_embeds).float().to(self.device)
 
             # Inference
-            _, mels, alignments = self._model.generate(chars, speaker_embeddings)
+            with torch.no_grad():
+                _, mels, alignments = self._model.generate(chars, speaker_embeddings)
             mels = mels.detach().cpu().numpy()
             for m in mels:
-                # Trim silence from end of each spectrogram
-                while np.max(m[:, -1]) < hparams.tts_stop_threshold:
+                # Trim silence from end of each spectrogram (guard against all-silent output)
+                while m.shape[1] > 1 and np.max(m[:, -1]) < hparams.tts_stop_threshold:
                     m = m[:, :-1]
                 specs.append(m)
 

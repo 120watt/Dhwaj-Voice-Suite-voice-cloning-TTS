@@ -1,0 +1,58 @@
+[
+  {
+    "backend": "turbo_bf16",
+    "threads": 4,
+    "latency_s": 2.9377,
+    "audio_s": 3.65,
+    "rtf": 0.8049,
+    "stages_s": {
+      "reference_preprocessing": 0.0069,
+      "speaker_encoder": 0.0074,
+      "synthesizer": 0.5951,
+      "vocoder": 2.3278,
+      "effects": 0.0001
+    }
+  },
+  {
+    "backend": "turbo_bf16",
+    "threads": 1,
+    "latency_s": 5.1422,
+    "audio_s": 3.65,
+    "rtf": 1.4088,
+    "stages_s": {
+      "reference_preprocessing": 0.0067,
+      "speaker_encoder": 0.0199,
+      "synthesizer": 0.6176,
+      "vocoder": 4.4974,
+      "effects": 0.0001
+    }
+  },
+  {
+    "backend": "turbo_bf16",
+    "threads": 2,
+    "latency_s": 3.7278,
+    "audio_s": 3.65,
+    "rtf": 1.0213,
+    "stages_s": {
+      "reference_preprocessing": 0.0066,
+      "speaker_encoder": 0.0125,
+      "synthesizer": 0.6037,
+      "vocoder": 3.1043,
+      "effects": 0.0001
+    }
+  },
+  {
+    "backend": "turbo_bf16",
+    "threads": 8,
+    "latency_s": 3.5854,
+    "audio_s": 3.65,
+    "rtf": 0.9823,
+    "stages_s": {
+      "reference_preprocessing": 0.0071,
+      "speaker_encoder": 0.0128,
+      "synthesizer": 0.7119,
+      "vocoder": 2.853,
+      "effects": 0.0001
+    }
+  }
+]

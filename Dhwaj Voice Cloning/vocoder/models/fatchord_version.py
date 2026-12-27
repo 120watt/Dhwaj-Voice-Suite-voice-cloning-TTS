@@ -252,11 +252,10 @@ class WaveRNN(nn.Module):
             output = de_emphasis(output)
 
         # Fade-out at the end to avoid signal cutting out suddenly
-        fade_out = np.linspace(1, 0, 20 * self.hop_length)
+        fade_len = min(20 * self.hop_length, len(output), wave_len)
         output = output[:wave_len]
-        output[-20 * self.hop_length:] *= fade_out
-        
-        self.train()
+        if fade_len > 0:
+            output[-fade_len:] *= np.linspace(1, 0, fade_len)
 
         return output
 

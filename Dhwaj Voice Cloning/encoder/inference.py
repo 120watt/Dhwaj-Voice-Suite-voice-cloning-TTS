@@ -54,7 +54,8 @@ def embed_frames_batch(frames_batch):
         raise Exception("Model was not loaded. Call load_model() before inference.")
 
     frames = torch.from_numpy(frames_batch).to(_device)
-    embed = _model.forward(frames).detach().cpu().numpy()
+    with torch.no_grad():
+        embed = _model.forward(frames).detach().cpu().numpy()
     return embed
 
 
