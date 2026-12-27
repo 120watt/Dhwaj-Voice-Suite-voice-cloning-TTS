@@ -33,6 +33,7 @@ dhwaj-weights/
 *.m4a
 studio-test-*.wav
 benchmarks/*/*.wav
+benchmarks/*/listening-pack/
 
 # Local agent / IDE state
 .ai-handoff/
