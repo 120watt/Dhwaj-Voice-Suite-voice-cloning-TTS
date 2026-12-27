@@ -1,0 +1,50 @@
+[
+  {
+    "threads": 4,
+    "latency_s": 9.746386600003461,
+    "audio_s": 3.65,
+    "rtf": 2.6702429041105376,
+    "stages_s": {
+      "reference_preprocessing": 0.0041376000008312985,
+      "speaker_encoder": 0.011504399997647852,
+      "synthesizer": 0.6718202000047313,
+      "vocoder": 9.058128099990427
+    }
+  },
+  {
+    "threads": 1,
+    "latency_s": 18.108724300007452,
+    "audio_s": 3.65,
+    "rtf": 4.961294328769165,
+    "stages_s": {
+      "reference_preprocessing": 0.004146599996602163,
+      "speaker_encoder": 0.020857700001215562,
+      "synthesizer": 0.6780209999997169,
+      "vocoder": 17.404826600002707
+    }
+  },
+  {
+    "threads": 2,
+    "latency_s": 17.05718849999539,
+    "audio_s": 3.65,
+    "rtf": 4.673202328765861,
+    "stages_s": {
+      "reference_preprocessing": 0.003715400001965463,
+      "speaker_encoder": 0.014575699999113567,
+      "synthesizer": 0.6781269000057364,
+      "vocoder": 16.359931899991352
+    }
+  },
+  {
+    "threads": 8,
+    "latency_s": 10.913596500002313,
+    "audio_s": 3.65,
+    "rtf": 2.9900264383567983,
+    "stages_s": {
+      "reference_preprocessing": 0.004158600000664592,
+      "speaker_encoder": 0.024506100002327003,
+      "synthesizer": 0.7944389000040246,
+      "vocoder": 10.089632700008224
+    }
+  }
+]

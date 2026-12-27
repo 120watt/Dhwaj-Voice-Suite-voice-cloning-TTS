@@ -1,0 +1,4 @@
+Python version: 3.10.2
+TTS==0.10.3
+gradio==3.23.1
+pydub==0.25.1

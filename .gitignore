@@ -1,0 +1,47 @@
+# Python / virtual environments
+.venv/
+.dh-tts/
+.dh-clone/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local caches & logs
+hf-cache/
+numba-cache/
+mpl/
+uv-cache/
+dhwaj-weights/
+*.log
+
+# Model checkpoints & large binaries
+/saved_models/
+/models/
+**/saved_models/
+*.pt
+*.pth
+*.bin
+*.ckpt
+*.onnx
+*.safetensors
+
+# Private audio, test outputs, and demo media
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+studio-test-*.wav
+benchmarks/*/*.wav
+
+# Local agent / IDE state
+.ai-handoff/
+.vscode/
+.idea/
+.env
+.env.*
+Thumbs.db
+.DS_Store
+
+# Internal working handoff docs (keep local only until sanitized)
+GEMINI_HANDOFF.md
