@@ -5,6 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 
 from setup_models import ROOT, digest
 
@@ -30,7 +31,13 @@ def move_copy(dest):
             raise SystemExit(f"Unexpected asset path: {name}")
         if not path.is_file() or digest(path) != expected:
             raise SystemExit(f"Missing or changed asset: {name}")
-    run("git", "clone", "--local", "--no-hardlinks", "--", ROOT, dest)
+    branch = subprocess.check_output(["git","symbolic-ref","HEAD"], cwd=ROOT, text=True).strip()
+    with tempfile.TemporaryDirectory() as temporary:
+        bundle = Path(temporary) / "studio.bundle"
+        run("git", "bundle", "create", bundle, "HEAD", branch)
+        run("git", "clone", "--", bundle, dest)
+    if subprocess.check_output(["git","rev-parse","HEAD"], cwd=dest) != subprocess.check_output(["git","rev-parse","HEAD"], cwd=ROOT):
+        raise SystemExit("Destination commit mismatch.")
     run("git", "remote", "remove", "origin", cwd=dest)
     for name in assets:
         target = dest / name
