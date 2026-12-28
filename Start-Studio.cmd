@@ -1,10 +1,16 @@
 @echo off
-cd /d "%~dp0.."
-set "HF_HOME=%CD%\hf-cache"
-set "NUMBA_CACHE_DIR=%CD%\numba-cache"
+setlocal
+cd /d "%~dp0" || exit /b 1
+if not exist ".venv\Scripts\python.exe" (
+    echo Run Setup-Studio.cmd first.
+    exit /b 1
+)
+if not defined DHWAJ_MODELS set "DHWAJ_MODELS=%CD%\models\default"
+if not defined TTS_HOME set "TTS_HOME=%CD%\dhwaj-weights"
+if not defined HF_HOME set "HF_HOME=%CD%\hf-cache"
 set "MPLCONFIGDIR=%CD%\mpl"
-set "TTS_HOME=%CD%\dhwaj-weights"
+set "NUMBA_CACHE_DIR=%CD%\numba-cache"
 set "GRADIO_ANALYTICS_ENABLED=False"
-if not defined DHWAJ_MODELS set "DHWAJ_MODELS=%USERPROFILE%\Projects\AI_VOICE_DHWAJ\AI_VOICE_DHWAJ\Dhwaj Voice Cloning\saved_models\default"
-".dh-tts\Scripts\python.exe" -B "Dhwaj-Studio\studio.py"
-if errorlevel 1 pause
+set "DHWAJ_START_MODE=%~1"
+".venv\Scripts\python.exe" -Bu "studio.py"
+exit /b %ERRORLEVEL%

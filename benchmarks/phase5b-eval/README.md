@@ -63,6 +63,6 @@ Date: 2026-12-28 (local). Hardware: AMD Ryzen AI 9 HX 370 (12 cores / 24 logical
 | `turbo_bf16` | −20.15 | −52.71 | 36.95 dB | 0.950 | 0.0% | 411.5 Hz | 0.36% | 0.0388 |
 
 ## Recommendations & Remaining Limitations
-- **Independent SV confirms zero similarity regression**: Both `fast_fp32` (`WavLM 0.735–0.810`) and `turbo_bf16` (`0.787–0.845`) match or exceed `baseline` (`0.780–0.807`), with clear `+0.23–0.30` separation over the `LJSpeech` negative control (`0.545–0.564`).
+- **Independent speaker comparison**. On the single human reference, FP32 cosine fell from 0.786 to 0.735 for short text, rose from 0.780 to 0.810 for medium text and fell from 0.807 to 0.795 for long text. Turbo scored 0.795, 0.845 and 0.787 respectively. All exceeded the corresponding negative controls, but these trials cannot establish equivalence or generalization.
 - **Keep `fast_fp32` as default and `turbo_bf16` as optional Turbo mode** until you listen to the blind `A/B/C` samples in `listening-pack/`. `fast_fp32` scored slightly better intelligibility on `medium` (`0.0%` vs `3.2%` WER) and `numeric`; `turbo_bf16` is ~1.5× faster than `fast_fp32` (~3.4× faster than baseline) and achieves `RTF 0.62–0.83×` with a quieter noise floor.
 - **Honest gaps**: Multiple distinct *real human* speakers were not available locally (only `sample3.wav` + 1 synthetic voice + 2 degraded variants were evaluated). Human listening test of `listening-pack/` and live microphone recording test remain for owner review prior to Phase 6 relocation and release.

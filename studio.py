@@ -522,6 +522,8 @@ def reset_controls():
 
 
 def build() -> gr.Blocks:
+    start_clone = os.getenv("DHWAJ_START_MODE", "").lower() == "cloning"
+    start_mode = "Voice Cloning" if start_clone else "Text to speech"
     voice_choices = get_voice_choices(include_remote=True)
     default_voice = next((c for c in voice_choices if c.startswith(DEFAULT)), voice_choices[0])
     bf16_ok = bf16_supported()
@@ -554,7 +556,7 @@ def build() -> gr.Blocks:
             with gr.Column(scale=5, elem_classes=["dw-card"]):
                 mode = gr.Radio(
                     ["Text to speech", "Voice Cloning"],
-                    value="Text to speech",
+                    value=start_mode,
                     label="Studio Mode",
                 )
                 text = gr.Textbox(
@@ -563,7 +565,7 @@ def build() -> gr.Blocks:
                     placeholder="Type English text to synthesize (supports punctuation, numbers, and multi-paragraph scripts)…",
                     elem_id="dw-script-box",
                 )
-                script_meta = gr.HTML(render_script_meta_html("", "Text to speech", "fast_fp32", None))
+                script_meta = gr.HTML(render_script_meta_html("", start_mode, "fast_fp32", None))
 
                 with gr.Row(elem_classes=["dw-chip-row"]):
                     chip_intro = gr.Button("Sample: Intro", variant="secondary")
@@ -571,7 +573,7 @@ def build() -> gr.Blocks:
                     chip_num = gr.Button("Sample: Numbers & Dates", variant="secondary")
 
                 # TTS panel
-                with gr.Column(visible=True, elem_classes=["dw-panel-tight"]) as tts_panel:
+                with gr.Column(visible=not start_clone, elem_classes=["dw-panel-tight"]) as tts_panel:
                     voice = gr.Dropdown(voice_choices, value=default_voice, label="Voice Model (cached first)")
                     speaker = gr.Dropdown([], value=None, visible=False, label="Speaker (multi-speaker model)")
                     with gr.Row():
@@ -579,7 +581,7 @@ def build() -> gr.Blocks:
                     preview_audio = gr.Audio(label="Voice Preview", interactive=False, visible=False)
 
                 # Cloning panel
-                with gr.Column(visible=False, elem_classes=["dw-panel-tight"]) as clone_panel:
+                with gr.Column(visible=start_clone, elem_classes=["dw-panel-tight"]) as clone_panel:
                     ref_source = gr.Radio(
                         ["Upload File", "Record Mic"],
                         value="Upload File",
