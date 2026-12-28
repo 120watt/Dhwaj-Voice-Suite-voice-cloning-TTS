@@ -12,5 +12,5 @@ set "MPLCONFIGDIR=%CD%\mpl"
 set "NUMBA_CACHE_DIR=%CD%\numba-cache"
 set "GRADIO_ANALYTICS_ENABLED=False"
 set "DHWAJ_START_MODE=%~1"
-".venv\Scripts\python.exe" -Bu "studio.py"
+".venv\Scripts\python.exe" -Bu "webstudio.py"
 exit /b %ERRORLEVEL%

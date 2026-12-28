@@ -24,3 +24,6 @@ See [baseline](benchmarks/cpu-baseline/README.md), [performance comparison](benc
 ## Credits
 
 The studio integrates Coqui TTS and adapts Corentin Jemine's SV2TTS toolbox. Retain the [cloning license](Dhwaj%20Voice%20Cloning/License.md) and [TTS app license](Dhwaj%20TTS/LICENSE.md). Model terms are separate.
+## Browser editor
+
+Start-Studio.cmd launches webstudio.py using FastAPI and local assets. See [UI review and remaining QA](UI-REVIEW.md). To open the previous Gradio analysis tools, stop Studio and run Start-Analysis.cmd. Keep both interfaces on loopback.

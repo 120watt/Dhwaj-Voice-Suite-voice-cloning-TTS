@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dhwaj · Voice Studio</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script><script defer src="media.js"></script></head>
+<body>
+<header><nav><strong><i data-i="brand"></i>Dhwaj</strong>
+<button id="warm" title="Prewarm selected model"><i data-i="bolt"></i>Prewarm</button>
+<button id="theme" aria-label="Switch theme" title="Switch theme"></button>
+<button id="menu" aria-label="Studio menu" title="Studio menu"><i data-i="menu"></i></button></nav></header>
+<main>
+<section class="hero"><canvas id="art" aria-hidden="true"></canvas><div><small>VOICE STUDIO</small><h1>Speech editor</h1></div></section>
+<div class="tabs"><button id="tts"><i data-i="text"></i>Text to speech</button><button id="clone"><i data-i="mic"></i>Voice cloning</button></div>
+<section class="card">
+<fieldset id="form">
+<div id="voices" class="row"><button id="pick"><span class="orb"></span><span><small>Coqui voice</small><b id="voice">Loading…</b></span><i data-i="down"></i></button>
+<select id="speaker" aria-label="Speaker" hidden></select><button id="preview" title="Preview sample speech"><i data-i="play"></i>Preview</button></div>
+<div id="source" hidden><div class="row"><b>Reference audio</b><button id="upload"><i data-i="upload"></i>Upload WAV</button><button id="record"></button></div>
+<input hidden type="file" id="file" accept=".wav,audio/wav"><p>WAV only · 32 MB max · 1–60 seconds. For best results, use 5–15 seconds of clear solo speech.</p>
+<div id="ref" hidden><audio id="sample" controls></audio><p id="quality"></p><label><input type="checkbox" id="consent"> I have permission to use this voice.</label><button id="remove">Remove sample</button></div></div>
+<textarea id="script" maxlength="2000" aria-label="Script" placeholder="Write or paste your script here…" autocomplete="off"></textarea>
+<div class="row tools"><button id="example"><i data-i="spark"></i>Try a sample</button><span id="count">0 / 2,000</span></div>
+<div id="advanced" hidden>
+<div class="grid"><label>Speed <output></output><input id="speed" type="range" min=".5" max="2" step=".05" value="1"></label>
+<label>Pitch <output></output><input id="pitch" type="range" min="-6" max="6" value="0"></label>
+<label>Volume <output></output><input id="volume" type="range" min="-12" max="6" value="0"></label></div>
+<label><input id="peak" type="checkbox" checked> Normalize peak</label>
+<div id="extra"><select id="preset" aria-label="Cloning preset"><option value="fast_fp32">Balanced · FP32</option><option value="turbo_bf16">Turbo · BF16</option><option value="baseline">Legacy · WaveRNN</option></select>
+<label><input id="clean" type="checkbox" checked> Clean reference</label><label><input id="chunk" type="checkbox" checked> Split long scripts</label></div></div>
+<div class="row actions"><button id="settings" aria-expanded="false"><i data-i="sliders"></i>Settings</button>
+<button id="generate" class="primary"><i data-i="wave"></i>Generate speech</button></div>
+</fieldset></section>
+<div id="notice" role="status"></div><button id="cancel" hidden>Cancel generation</button>
+<section id="result" class="card bottom" hidden><div class="row"><b id="title"></b><button id="compare" hidden>Reference</button><a id="save"><i data-i="download"></i>WAV</a></div>
+<div class="row player"><button id="play" class="primary" aria-label="Play or pause"></button><canvas id="wave"></canvas><span id="clock"></span></div>
+<input type="range" id="seek" aria-label="Seek audio" min="0" max="1000" value="0">
+<details><summary>Generation details</summary><div id="stats"></div></details></section>
+<details id="history" hidden><summary id="historyTitle"></summary><div id="list"></div><button id="clear">Clear history</button></details>
+</main>
+<dialog id="library"><div class="row"><h2>Coqui voices</h2><button class="close" aria-label="Close">×</button></div><input id="search" placeholder="Search voices and models" aria-label="Search voices"><div id="choices"></div></dialog>
+<dialog id="options"><div class="row"><h2>Studio menu</h2><button class="close" aria-label="Close">×</button></div>
+<button id="reset">Reset session</button><button id="cache">Clear voice embedding cache</button>
+<p>Ctrl + Enter to generate · Esc to close</p><p>Reload clears the editor and history. Download WAVs you want to keep. Model weights and the engine cache are separate.</p></dialog>
+</body></html>
