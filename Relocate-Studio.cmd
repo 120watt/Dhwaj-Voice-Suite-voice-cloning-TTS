@@ -3,7 +3,7 @@ setlocal
 cd /d "%~dp0" || exit /b 1
 set "TARGET=%USERPROFILE%\Projects\Dhwaj-Studio"
 if not "%~1"=="" set "TARGET=%~f1"
-pwsh.exe -NoProfile -NonInteractive -File ".\relocate.ps1" -Destination "%TARGET%"
+".venv\Scripts\python.exe" -B relocate.py "%TARGET%"
 if errorlevel 1 (
     echo Relocation stopped. Your original folder is unchanged.
     if "%~1"=="" pause

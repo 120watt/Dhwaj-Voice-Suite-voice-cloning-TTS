@@ -13,7 +13,7 @@ The seven hashes in model-checksums.json identify the locally tested baseline fi
 
 ## Transfer a working installation
 
-On the source computer, with Git, uv and PowerShell 7 installed, double-click Relocate-Studio.cmd from a clean checkout containing the seven baseline assets. It creates a new checkout under your Windows profile in Projects\Dhwaj-Studio. Alternatively pass a new absolute path as the first argument. Existing destinations are refused. The local history and baseline model assets are copied, a fresh environment is built and checksums are checked again. The original installation stays in place. No Git remote is configured on the copy. Private audio, ignored notes, optional model caches and other untracked files are excluded. If package installation fails after copying, rerun Setup-Studio.cmd from the destination.
+On the source computer, with Git, uv and the studio environment installed, double-click Relocate-Studio.cmd from a clean checkout containing the seven baseline assets. It creates a new checkout under your Windows profile in Projects\Dhwaj-Studio. Alternatively pass a new absolute path as the first argument. Existing destinations are refused. The local history and baseline model assets are copied, a fresh environment is built and checksums are checked again. The original installation stays in place. No Git remote is configured on the copy. Private audio, ignored notes, optional model caches and other untracked files are excluded. If package installation fails after copying, rerun Setup-Studio.cmd from the destination.
 
 ## Development checks
 
