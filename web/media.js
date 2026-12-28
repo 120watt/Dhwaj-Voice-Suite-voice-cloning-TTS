@@ -76,14 +76,15 @@ $("record").onclick=async()=>{
 window.addEventListener("pagehide",()=>{stopTracks(recording?.stream);player.pause();preview.pause()});
 let peaks=[];
 function show(item,compare=false){
- current=item;ab=compare;$("result").hidden=!item;player.pause();$("play").innerHTML=icon("play");player.removeAttribute("src");player.load();
+ current=item;queueMicrotask(refreshCharts);ab=compare;$("result").hidden=!item;player.pause();$("play").innerHTML=icon("play");player.removeAttribute("src");player.load();
  if(!item){peaks=[];$("save").removeAttribute("href");$("stats").textContent="";return}
  const wav=compare?item.ref:item.wav,m=item.meta;
  $("title").textContent=compare?"Reference audio":"Generated speech";
  $("compare").hidden=!item.ref;$("compare").textContent=compare?"Hear output":"Hear reference";
  $("save").href=src(item.wav);$("save").download="Dhwaj-"+item.time+".wav";$("save").hidden=compare;
- $("stats").textContent=[m.model+(m.speaker?" · "+m.speaker:""),(m.vocoder_backend||"")+" · "+item.rate+" Hz · "+m.chunks+" chunk(s)",
+ $("stats").textContent=[m.model+(m.speaker?" · "+m.speaker:""),(m.vocoder_backend||"Coqui TTS")+" · "+item.rate+" Hz · "+m.chunks+" chunk(s)",
   m.audio_s.toFixed(2)+" s audio · "+m.latency_s.toFixed(2)+" s generation · "+m.rtf.toFixed(2)+" RTF",
+  "Model cache: "+(m.model_cache_hit?"hit":"loaded")+(item.ref?" · Embedding cache: "+(m.embedding_cache_hit?"hit":"computed"):""),
   ...Object.entries(m.stages_s).map(([k,v])=>k.replaceAll("_"," ")+" — "+v.toFixed(2)+" s"),
   ...(m.warnings||[])].join("\n");
  const raw=atob(wav), samples=new Int16Array(new Uint8Array(raw.length-44).buffer);
@@ -109,6 +110,7 @@ function draw(){
  $("seek").value=1000*fraction;
 }
 function historyList(){
+ queueMicrotask(refreshCharts);
  $("history").hidden=!records.length;$("historyTitle").textContent="Session history ("+records.length+")";
  $("list").replaceChildren();
  records.forEach(item=>{

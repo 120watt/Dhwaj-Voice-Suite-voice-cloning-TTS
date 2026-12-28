@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field, StrictBool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 import engines as engine
+import studio_analysis as analysis
 from voices import get_voice_catalog, tts_models
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -30,7 +31,7 @@ async def restrict(request: Request, call_next):
     if request.method != "GET" and (
         request.headers.get("x-dhwaj") != "studio"
         or request.headers.get("origin") != str(request.base_url).rstrip("/")
-        or not 0 < int(request.headers.get("content-length") or 0) <= 9_000_000
+        or not 0 < int(request.headers.get("content-length") or 0) <= (64_000_000 if request.url.path == "/charts" else 9_000_000)
     ):
         return Response(status_code=403)
     response = await call_next(request)
@@ -82,6 +83,23 @@ def reference(data):
     return raw, info
 
 
+app.post("/charts")(analysis.charts)
+
+
+@app.post("/status")
+def status():
+    return engine.get_engine_status()
+
+
+@app.post("/estimate")
+def estimate(task: Task):
+    from audio_utils import normalize_text, split_text_chunks
+    text = normalize_text(task.text)
+    chunks = len(split_text_chunks(text, max_chars=300)) if text and task.clone and task.chunk_long_text else int(bool(text))
+    return dict(seconds=analysis.analytics.estimate_eta("clone" if task.clone else "tts", text, task.vocoder_backend),
+                chunks=chunks)
+
+
 @app.post("/cancel/{key}")
 def cancel(key: str):
     event = jobs.get(key)
@@ -111,19 +129,23 @@ def run(action: str, key: str, task: Task):
         if action != "generate":
             raise HTTPException(404)
         options = task.dict(exclude={"download", "clone", "reference"})
+        source = None
         with tempfile.TemporaryDirectory(prefix="dhwaj-") as folder:
             if task.clone:
                 if not task.consent:
                     raise ValueError("Please confirm voice permission.")
                 path = Path(folder) / "reference.wav"
-                path.write_bytes(reference(task.reference)[0])
+                raw = reference(task.reference)[0]
+                source = analysis.decode(raw)
+                path.write_bytes(raw)
                 options["reference"] = str(path)
             sr, samples, meta = engine.generate_with_meta(**options, cancel_event=event)
         buf = io.BytesIO()
         with wave.open(buf, "wb") as f:
             f.setparams((1, 2, sr, 0, "NONE", "NONE"))
             f.writeframes((samples.clip(-1, 1) * 32767).astype("<i2").tobytes())
-        return dict(wav=base64.b64encode(buf.getvalue()).decode(), meta=meta, rate=sr)
+        return dict(wav=base64.b64encode(buf.getvalue()).decode(), meta=meta, rate=sr,
+                    analysis=analysis.measure(samples, sr, source))
     except engine.GenerationCancelled:
         raise HTTPException(409, "Generation cancelled.")
     except ValueError as exc:

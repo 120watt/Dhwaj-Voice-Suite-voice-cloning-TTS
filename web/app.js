@@ -108,6 +108,7 @@ async function run(action){
  const download=!clear&&!cloning&&!voice.cached;
  if(download&&!confirm("Download "+voice.name+"? This needs internet and may use significant disk space."))return;
  const key=crypto.randomUUID();
+ if(action==="warm")startWarm(download);
  pending=key;lock(true);preview.pause();player.pause();$("sample").pause();
  $("cancel").hidden=!gen;note(download?"Downloading model…":gen?"Generating speech…":test?"Preparing preview…":clear?"Clearing…":"Prewarming model…");
  try{
@@ -122,13 +123,13 @@ async function run(action){
   if(data.speakers?.length){
    $("speaker").replaceChildren(...data.speakers.map(s=>new Option(s,s)));$("speaker").hidden=false;
   }
-  if(!gen&&!test)return note("Model ready.");
+  if(action==="warm"){endWarm(true);return note()}
   note();
   if(test){preview.src=src(data.wav);await preview.play();return}
   records.unshift({...data,text,ref:cloning?reference:"",time:Date.now()});
   records.length=Math.min(records.length,12);show(records[0]);historyList();
   $("result").scrollIntoView({block:"nearest"});
- }catch(e){fail(e)}finally{pending=null;lock(false);$("cancel").hidden=true}
+ }catch(e){if(action==="warm")endWarm(false,e.message);fail(e)}finally{pending=null;lock(false);$("cancel").hidden=true}
 }
 for(const a of ["warm","generate","preview","cache"])$(a).onclick=()=>{
  if(a==="cache")$("options").close();

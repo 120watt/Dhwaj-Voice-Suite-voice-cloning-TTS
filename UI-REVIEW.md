@@ -20,7 +20,7 @@
 
 The Windows launcher now serves local HTML, CSS and JavaScript through FastAPI on loopback. No new packages. It accepts bounded audio data instead of client file paths. A private temporary reference file is removed when the cloning call returns. One inference task runs at a time. Cancel is cooperative. Reload can leave inference running until it finishes.
 
-Start-Analysis.cmd preserves the previous Gradio workflow for PCA, detailed charts, ETA and advanced comparisons. Stop the other server first. The browser editor has timing summaries and A/B playback. It does not replicate every analysis view. Do not expose either server publicly.
+Open Advanced analysis below a generated clip or from the Studio menu for mel spectrograms, waveforms, latency bars and audio metrics. Cloning also compares speaker embeddings and plots PCA once three points are available. Repeat references count once. Cosine is an encoder diagnostic. Engine diagnostics and refresh are under the menu. Prewarm displays elapsed time and completion or failure. Start-Analysis.cmd keeps the legacy interface available separately. Do not expose either server publicly.
 
 ## Checks and handoff
 
