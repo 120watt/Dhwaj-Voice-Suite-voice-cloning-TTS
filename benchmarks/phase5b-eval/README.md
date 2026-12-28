@@ -4,7 +4,7 @@ Date: 2026-12-28 (local). Hardware: AMD Ryzen AI 9 HX 370 (12 cores / 24 logical
 
 ## Methodology & Honest Scope
 - **Independent Speaker Verification**: `microsoft/wavlm-base-plus-sv` (X-Vector, transformer architecture trained independently from SV2TTS's GE2E LSTM encoder). SV2TTS encoder cosine is reported alongside for comparison.
-- **Offline ASR / WER**: `openai/whisper-base.en` via `transformers==4.46.3` (zero extra pip installs; models cached outside repo in `HF_HOME`).
+- **Offline ASR / WER**: `openai/whisper-base.en` via `transformers==4.46.3`.
 - **Multi-reference matrix**: Only **1 real human recording** (`sample3.wav`, 4.82 s, 24 kHz) existed locally in `DEMO FILES`. To evaluate cross-timbre and degraded-input robustness honestly, we added:
   - `sample3_short_2p5s` — 2.5 s cropped slice of `sample3.wav`
   - `ljspeech_synth_clean` — distinct synthetic voice generated locally by Coqui `LJSpeech`
@@ -29,17 +29,17 @@ Date: 2026-12-28 (local). Hardware: AMD Ryzen AI 9 HX 370 (12 cores / 24 logical
 | Clone `turbo_bf16` (optional) vs `sample3` | long | 5.2% | 1.01 | **0.787** | 0.900 |
 | Clone `fast_fp32` + FX (`+2 st, 1.15×`) | short | **0.0%** | 1.00 | **0.731** | 0.643 |
 | Multi-ref: `sample3_short_2p5s` (`fast_fp32`) | short | **0.0%** | 1.00 | 0.730 | 0.786 |
-| Multi-ref: `ljspeech_synth_clean` (`fast_fp32`) | short | **0.0%** | 1.00 | **0.889** | 0.877 |
-| Multi-ref: `ljspeech_synth_noisy` (`fast_fp32`) | short | **0.0%** | 1.00 | **0.889** | 0.825 |
+| Multi-ref: `ljspeech_synth_clean` (`fast_fp32`) | short | **0.0%** | 1.00 | **0.8888** | 0.877 |
+| Multi-ref: `ljspeech_synth_noisy` (`fast_fp32`) | short | **0.0%** | 1.00 | **0.8895** | 0.825 |
 
 \* *Important ASR caveats (verified by inspecting raw transcripts):*
 - `tts_long` (32.74 s) exceeded Whisper's single 30 s input window, cutting off the last 6 words in transcription (not necessarily in audio).
-- The `numeric` prompt (`"one thousand two hundred fifty dollars... twelve point five percent"`) scored ~55–67% raw string WER only because Whisper formatted spoken words back into digits (`"$1,250 on January 3rd, 2026... 12.5%"`). Qualitative transcript check:
-  - `tts_numeric`: exact spoken match (`"Dr. Mehta paid $1,250 on January 3, 2026. That was a 12.5% discount, and everything worked cleanly."`).
+- The `numeric` prompt (`"one thousand two hundred fifty dollars... twelve point five percent"`) scored ~55–67% raw string WER in large part because Whisper formatted spoken words back into digits (`"$1,250 on January 3rd, 2026... 12.5%"`). Qualitative transcript check:
+  - `tts_numeric`: transcript (`"Dr. Mehta paid $1,250 on January 3, 2026. That was a 12.5% discount, and everything worked cleanly."`).
   - `clone_s3_fast_fp32_numeric`: `"Dr. Mita..."`, rest exact.
   - `clone_s3_baseline_numeric`: `"...worked plainly."` (1 slip).
-  - `clone_s3_turbo_bf16_numeric`: `"Dr. Mita..."`, `"...worked friendly."` (2 slips).
-- In `long`, all three cloning backends mispronounced `"Python"` (`"method"` / `"with an"` / `"shape of"`), reflecting a pretrained SV2TTS Tacotron limitation rather than a vocoder regression.
+  - `clone_s3_turbo_bf16_numeric`: `"Dr. Mita..."`, `"...worked friendly."`.
+- In `long`, Whisper transcribed `"Python"` (`"method"` / `"with an"` / `"shape of"`) across the three cloning backends. Transcripts alone cannot identify the cause.
 
 ## 2. Final Multi-Trial Latency & Memory Stats (`n=5` warm trials each)
 
@@ -52,7 +52,7 @@ Date: 2026-12-28 (local). Hardware: AMD Ryzen AI 9 HX 370 (12 cores / 24 logical
 | Clone | short | `turbo_bf16` (optional) | **2.87 s** | 2.90 s | 3.16 s | 2.72–3.23 s | **0.83×** | 0.86× |
 | Clone | medium | `turbo_bf16` (optional) | **5.80 s** | 5.75 s | 5.91 s | 5.56–5.93 s | **0.62×** | 0.63× |
 
-\* *Real finding:* One random seed on `tts_medium` caused Coqui `Tacotron2-DDC` attention to delay stopping (producing ~125 s of audio at `0.34× RTF`, taking `42.19 s`). Cloning variance across all 5 trials was very tight (<0.4 s spread).
+\* *Real finding:* The longest `tts_medium` trial took 42.19 s. The summary does not establish why. The largest within-condition cloning range was 0.521 s (short Turbo).
 
 ## 3. Acoustic Comparison (`sample3` Medium Clone)
 
@@ -64,5 +64,5 @@ Date: 2026-12-28 (local). Hardware: AMD Ryzen AI 9 HX 370 (12 cores / 24 logical
 
 ## Recommendations & Remaining Limitations
 - **Independent speaker comparison**. On the single human reference, FP32 cosine fell from 0.786 to 0.735 for short text, rose from 0.780 to 0.810 for medium text and fell from 0.807 to 0.795 for long text. Turbo scored 0.795, 0.845 and 0.787 respectively. All exceeded the corresponding negative controls, but these trials cannot establish equivalence or generalization.
-- **Keep `fast_fp32` as default and `turbo_bf16` as optional Turbo mode** until you listen to the blind `A/B/C` samples in `listening-pack/`. `fast_fp32` scored slightly better intelligibility on `medium` (`0.0%` vs `3.2%` WER) and `numeric`; `turbo_bf16` is ~1.5× faster than `fast_fp32` (~3.4× faster than baseline) and achieves `RTF 0.62–0.83×` with a quieter noise floor.
-- **Honest gaps**: Multiple distinct *real human* speakers were not available locally (only `sample3.wav` + 1 synthetic voice + 2 degraded variants were evaluated). Human listening test of `listening-pack/` and live microphone recording test remain for owner review prior to Phase 6 relocation and release.
+- **Preset choice**. FP32 remains the default. Medium-script Turbo median latency was 5.80 s versus 9.10 s for FP32. Medium WER was 3.2% versus 0.0%. These individual results do not establish a consistent quality difference.
+- **Limitations**. One real speaker, a cropped variant and two synthetic conditions cannot establish generalization. No blind listening results are published. The latency JSON provides summary statistics, without all individual trial durations.

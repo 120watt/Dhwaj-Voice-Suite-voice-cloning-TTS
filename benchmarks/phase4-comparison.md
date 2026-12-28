@@ -5,9 +5,9 @@ Date: 2026-12-28 (local). Hardware: AMD Ryzen AI 9 HX 370 (12 physical / 24 logi
 Baseline directory [cpu-baseline](cpu-baseline/) was preserved untouched.
 
 ## Summary of Changes
-1. **Scoped `torch.backends.mkldnn.flags(enabled=False)` for Coqui TTS only**: Fixed an unbounded per-shape oneDNN primitive cache leak in HiFi-GAN (+72 to +132 MiB per unique mel length) and sped up CPU TTS by >2.2×. Kept oneDNN enabled for voice cloning so AVX-512 BF16 kernels remain fast.
+1. **Scoped `torch.backends.mkldnn.flags(enabled=False)` for Coqui TTS only**: Reduced observed RSS growth and improved warm TTS latency by about 2.2–2.7× on these scripts. The samples alone cannot establish an unbounded leak. Kept oneDNN enabled for voice cloning so AVX-512 BF16 kernels remain fast.
 2. **Compiled `FastWaveRNN` TorchScript backend (`vocoder/fast_wavernn.py`)**: Precomputes static conditioning projections (`mel`, `a1..a4`) once before the autoregressive loop, eliminates per-sample `nn.Module` / `Categorical` overhead via TorchScript and inverse-CDF sampling, and uses `target=3000, overlap=400` to raise batch size and cut sequential steps.
-   - `fast_fp32` (default): exact FP32 weights/math (verified logits `max_abs_diff < 5e-4` across random steps; `7.63e-5` on real mel steps).
+   - `fast_fp32` (default): FP32 weights and arithmetic (regression test requires logit `max_abs_diff < 5e-4` across random steps).
    - `turbo_bf16` (optional): BF16 hidden/recurrent matmuls with FP32 `fc3` output logits.
    - `baseline`: original upstream `WaveRNN.generate()` preserved verbatim for A/B comparison.
 3. **Correctness & inference hygiene**: Added `torch.no_grad()` / `torch.inference_mode()` to `Tacotron.generate()`, `Synthesizer.synthesize_spectrograms()`, `SpeakerEncoder.embed_frames_batch()`, and TTS calls; removed `self.train()` resets after inference; guarded empty-mel trimming; replaced removed `np.complex` with `complex`.
@@ -36,20 +36,18 @@ Warm figures are medians of 3 trials (except `long`, 1 trial). Cold figures are 
 | Clone + FX speaker cosine | 0.578 | 0.612 | 0.652 |
 | Near-full-scale clipping (≥0.999) | 0.000% | 0.000% | 0.000% |
 
-Note on TTS cold start: the 63.32 s → 11.16 s drop reflects both avoiding oneDNN primitive compilation on the first TTS call and warm OS filesystem caching for `import TTS.api`.
+Note on TTS cold start: the 63.32 s → 11.16 s drop may reflect both avoiding oneDNN primitive compilation on the first TTS call and warm OS filesystem caching for `import TTS.api`.
 
 ## Memory Stability Check (10 Varied-Length TTS Calls)
-- `phase4-fast-fp32`: RSS went `1768.8 -> 1306.3 MiB` (`-462.5 MiB` total after earlier cloning peak released), per-iteration median **`+0.98 MiB`**, max **`+2.30 MiB`** (down from ~`+95 MiB` per unique length with `mkldnn=True`).
+- `phase4-fast-fp32`: RSS went `1768.8 -> 1306.3 MiB` (`-462.5 MiB` total after earlier cloning peak released), per-iteration median **`+0.98 MiB`**, max **`+2.30 MiB`**.
 
 ## Thread Screening (Warm 3.65 s Clone)
 - `baseline`: `1t=18.11s`, `2t=17.06s`, **`4t=9.75s`**, `8t=10.91s`
 - `fast_fp32`: `1t=9.35s`, `2t=7.76s`, **`4t=4.42s`**, `8t=4.94s`
 - `turbo_bf16`: `1t=5.14s`, `2t=3.73s`, **`4t=2.94s`**, `8t=3.59s`
 
-4 CPU threads remains the fastest default across all three backends.
+Four threads were fastest in this screening. The two optimized columns use the same TTS path. The backend selection affects cloning only.
 
 ## Audio Checks & Limitations
-- Conservative reference cleanup (`cleanup_reference=True`) scored `0.870` cosine vs raw reference (`0.854` without cleanup) on the matched single-sample check.
-- Multi-paragraph numeric/punctuation clone test (currency, ordinal date, em-dash, percentage, paragraph break): 2 chunks, `12.39 s` for `11.69 s` audio (`RTF 1.06`, finite, clean).
-- Earlier spectral probe of `turbo_bf16` showed a slightly quieter noise floor (`-43.9` vs `-42.7 dBFS`), lower spectral flatness (`0.0297` vs `0.0349`), and lower high-frequency energy ratio above 4 kHz (`0.15%` vs `0.33%`). Human listening comparison is recommended before making `turbo_bf16` default.
-- Limitations: speaker cosine uses the same SV2TTS encoder used for conditioning (not an independent verification model); only one reference voice and one cached TTS voice (`tacotron2-DDC`) were tested; offline ASR/WER evaluation and multi-voice listening checks remain pending.
+- The [baseline](cpu-baseline/metrics.json), [FP32](phase4-fast-fp32/metrics.json) and [BF16](phase4-turbo-bf16/metrics.json) runs cover one reference voice and one cached TTS voice. Speaker cosine uses the conditioning encoder.
+- See the [independent evaluation](phase5b-eval/README.md) for transcription, numeric prompts, acoustic measurements and WavLM-SV comparisons. Separate exploratory cleanup and spectral probes are omitted because their raw measurements are absent from these reports.

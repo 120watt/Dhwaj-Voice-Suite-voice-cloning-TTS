@@ -46,3 +46,12 @@ Thumbs.db
 
 # Internal working handoff docs (keep local only until sanitized)
 GEMINI_HANDOFF.md
+
+# Browser recordings and private local configuration
+*.webm
+*.opus
+*.aac
+*.weba
+*.pem
+*.key
+*.bundle

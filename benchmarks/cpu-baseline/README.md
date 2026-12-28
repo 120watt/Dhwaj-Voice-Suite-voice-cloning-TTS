@@ -21,7 +21,7 @@ Warm values are medians of three trials, except long text (one trial). RTF = wal
 
 ## Speaker similarity
 
-Unmodified cloned speech had cosine similarity 0.850-0.906 to the provided reference. Regular TTS had 0.446-0.547. The FX clone scored about 0.58. The evaluator is the same speaker encoder used for cloning, so these are diagnostic scores on one reference voice, not independent human similarity or accuracy rates. Transcription/word error rate and listening tests are pending.
+Unmodified cloned speech had cosine similarity 0.850-0.906 to the provided reference. Regular TTS had 0.454-0.547. The FX clone scored about 0.58. The evaluator is the same speaker encoder used for cloning, so these are diagnostic scores on one reference voice, not independent human similarity or accuracy rates. See the [later transcription evaluation](../phase5b-eval/README.md). Listening review remains separate.
 
 ## CPU profiling
 
@@ -40,4 +40,4 @@ Four-thread stage profile: preprocessing 0.004 s, speaker encoding 0.012 s, synt
 
 Prioritize memory profiling and inference prewarming. Evaluate a faster compatible vocoder, preserve the original output as a comparison, and compare full-script transcription quality and independent speaker similarity across several authorized samples. Benchmark the front-end request path and additional TTS voices before release. No release or core engine changes were made during this baseline.
 
-Raw metrics and audio samples are in this directory. Repeat using benchmark.py and profile_clone.py with the local model and cache environment variables set as in Start-Studio.cmd.
+Raw metrics are in this directory. Audio samples are excluded. Repeat using benchmark.py and profile_clone.py with the local model and cache environment variables set as in Start-Studio.cmd.

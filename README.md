@@ -1,29 +1,85 @@
-# Dhwaj Voice Studio
+# Dhwaj Studio
 
-Local English speech synthesis and reference-based voice cloning for Windows. This development build uses Python 3.10 and CPU inference. Use only recordings you own or have permission to use.
+**Local English text-to-speech and zero-shot voice cloning for Windows.** Write a script, choose a Coqui voice or supply a recording you have permission to use, then listen, inspect and export a WAV. Inference runs on your CPU. Cached models work offline.
 
-## Run on Windows
+![Dhwaj Studio speech editor with the default LJSpeech voice](docs/screenshots/editor.png)
 
-1. Install uv. Run Setup-Studio.cmd in the project folder. It creates a local .venv, installs studio.lock.txt and checks dependencies. The first setup may download Python 3.10.20 and packages. Set DHWAJ_PYTHON to a trusted Python 3.10 executable to reuse it.
-2. For cloning, place trusted encoder.pt, synthesizer.pt and vocoder.pt in models/default or point DHWAJ_MODELS at the directory containing the three files. For checkpoint provenance see [Real-Time Voice Cloning](https://github.com/CorentinJ/Real-Time-Voice-Cloning). This repository does not distribute weights.
-3. Start-Studio.cmd opens the local server. Visit http://127.0.0.1:7860 in your browser. Start-TTS.cmd and Start-Cloning.cmd select the initial workspace in the same application. Set DHWAJ_PORT to select a different port. Stop with Ctrl+C.
-4. The default English LJSpeech Tacotron2 DDC voice uses HiFi-GAN v2. New voices require an initial download. The launcher uses dhwaj-weights for TTS_HOME unless overridden. Cached voices can run offline. Keep this development server on localhost only. Read SECURITY_NOTES.md before deployment.
+## Get started
 
-The seven hashes in model-checksums.json identify the locally tested baseline files. Run .venv\Scripts\python.exe setup_models.py to check all seven. Missing models are reported during setup and fail strict verification. Hash matches establish consistency with the tested local files, not upstream authenticity.
+Download the [v1.0.0 source](https://github.com/120watt/Dhwaj-Voice-Suite-voice-cloning-TTS/releases/tag/v1.0.0) and extract it to a writable folder, or clone the repository. Install [uv](https://docs.astral.sh/uv/getting-started/installation/). In PowerShell from the project root, run
 
-## Transfer a working installation
+```powershell
+.\Setup-Studio.cmd
+.\Start-Studio.cmd
+```
 
-On the source computer, with Git, uv and the studio environment installed, double-click Relocate-Studio.cmd from a clean checkout containing the seven baseline assets. It creates a new checkout under your Windows profile in Projects\Dhwaj-Studio. Alternatively pass a new absolute path as the first argument. Existing destinations are refused. The local history and baseline model assets are copied, a fresh environment is built and checksums are checked again. The original installation stays in place. No Git remote is configured on the copy. Private audio, ignored notes, optional model caches and other untracked files are excluded. If package installation fails after copying, rerun Setup-Studio.cmd from the destination.
+Setup creates a Python 3.10 environment in `.venv`, installs [the locked dependencies](studio.lock.txt) and checks available models. The first run needs internet access. Missing weights are expected on a fresh installation. Investigate any **MISMATCH** before loading that model.
 
-## Development checks
+1. Open [127.0.0.1:7860](http://127.0.0.1:7860) in Chrome. Keep the terminal open.
+2. Select **Try a sample** and **Generate speech**. Confirm the first download for LJSpeech Tacotron2 DDC and HiFi-GAN v2. Of the 17 catalog entries, only this default pairing has been tested.
+3. Seek in the waveform and select **WAV** to save the result. Reloading clears the editor and its history of up to 12 renders. Stop the server with **Ctrl+C**.
 
-In PowerShell from the repository root, set TTS_HOME to the absolute path of dhwaj-weights and DHWAJ_TEST_REF to an authorized local WAV. Run .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v. Integration tests can skip without the reference. The studio.lock.txt environment covers the unified app, not the archived standalone PyQt toolbox.
+Keep Studio on loopback. Read the [security notes](SECURITY_NOTES.md) before using checkpoints or launching the legacy interface.
 
-See [baseline](benchmarks/cpu-baseline/README.md), [performance comparison](benchmarks/phase4-comparison.md) and [independent evaluation](benchmarks/phase5b-eval/README.md). Results cover one real reference speaker. Listening review and physical microphone testing remain open.
+## Clone a voice
 
-## Credits
+Obtain trusted, compatible [Real-Time Voice Cloning checkpoints](https://github.com/CorentinJ/Real-Time-Voice-Cloning) separately. Check their provenance and terms before use. Put these files in the project folder as shown.
 
-The studio integrates Coqui TTS and adapts Corentin Jemine's SV2TTS toolbox. Retain the [cloning license](Dhwaj%20Voice%20Cloning/License.md) and [TTS app license](Dhwaj%20TTS/LICENSE.md). Model terms are separate.
-## Browser editor
+```text
+models/default/
+  encoder.pt
+  synthesizer.pt
+  vocoder.pt
+```
 
-Start-Studio.cmd launches webstudio.py using FastAPI and local assets. See [UI review and remaining QA](UI-REVIEW.md). To open the previous Gradio analysis tools, stop Studio and run Start-Analysis.cmd. Keep both interfaces on loopback.
+Choose **Voice cloning**, then record or upload a WAV (1–60 seconds, up to 32 MiB). Use 5–15 seconds of clear speech from one consenting speaker. Confirm permission for each replacement. Chrome recordings are converted to 24 kHz mono PCM. Compare the reference and output before exporting.
+
+**Balanced FP32** uses TorchScript WaveRNN by default. **Turbo BF16** is optional on supported CPUs. The legacy vocoder remains available for comparison. Prewarm loads the selected model before generation. Settings include pitch, speed, volume, reference cleanup and long-text chunking.
+
+## Inspect a render
+
+Open **Advanced analysis** for waveforms, mel spectrograms and time spent in each inference stage. Cloning also shows speaker embeddings and cosine similarity. The PCA map needs three points. Similarity is an encoder diagnostic and cannot establish identity or consent.
+
+<img src="docs/screenshots/analysis.png" width="640" alt="Dark theme showing a generated waveform, signal metrics, mel spectrogram and latency chart">
+
+## CPU measurements
+
+Warm medians over five trials on a Ryzen AI 9 HX 370 with four inference threads. Real-time factor (RTF) is processing time divided by output duration. Values below 1 mean generation finished faster than playback.
+
+| Medium script | Median time | Median RTF |
+| --- | ---: | ---: |
+| Coqui TTS | 4.47 s | 0.31 |
+| Balanced clone | 9.10 s | 0.97 |
+| Turbo clone | 5.80 s | 0.62 |
+
+One medium TTS trial took 42.19 s. The evaluation used one real speaker, so results cannot predict performance across voices or machines. See the [baseline](benchmarks/cpu-baseline/README.md), [optimization comparison](benchmarks/phase4-comparison.md) and [independent speaker and transcription evaluation](benchmarks/phase5b-eval/README.md).
+
+## Configuration and troubleshooting
+
+Set environment variables in the same terminal before starting Studio.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `DHWAJ_PORT` | Change if the port is occupied | 7860 |
+| `DHWAJ_PYTHON` | Trusted interpreter for initial setup | 3.10.20 |
+| `DHWAJ_MODELS` | Directory containing the three cloning files | `models/default` |
+| `TTS_HOME` | Coqui cache root | `dhwaj-weights` |
+
+- **Verify installed models** with `.\.venv\Scripts\python.exe setup_models.py`. Strict verification requires all seven [baseline files](model-checksums.json). A match confirms consistency with the tested files. Verify authenticity separately.
+- **Switch workspaces** with `Start-TTS.cmd` or `Start-Cloning.cmd`. Stop the existing process first. The separate `Start-Analysis.cmd` uses an older Gradio version with [known security risks](SECURITY_NOTES.md).
+- **Transfer a working Git checkout** with `Relocate-Studio.cmd` and an unused absolute destination path. Requires Git, uv, a clean checkout and all seven assets. It copies history and baseline assets, rebuilds the environment and leaves the original intact. The copy has no remote, private audio or optional caches. If installation fails, rerun setup at the destination.
+
+## Development
+
+```powershell
+$env:TTS_HOME = "$PWD\dhwaj-weights"
+# Optional for integration tests with installed models
+$env:DHWAJ_TEST_REF = "C:\path\to\authorized-speech.wav"
+.\.venv\Scripts\python.exe -B -m unittest discover -s tests -v
+```
+
+See [browser testing and remaining checks](UI-REVIEW.md). The unified environment excludes the standalone PyQt toolbox.
+
+## Credits and licensing
+
+Dhwaj Studio integrates [Coqui TTS](https://github.com/idiap/coqui-ai-TTS) (MPL-2.0 dependency) and adapts Corentin Jemine’s SV2TTS toolbox. Retain the [cloning license and upstream notices](Dhwaj%20Voice%20Cloning/License.md) and [TTS application license](Dhwaj%20TTS/LICENSE.md). Model weights and recordings are excluded and have separate terms.
